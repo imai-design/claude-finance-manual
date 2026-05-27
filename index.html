@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Claude for Financial Services — Anthropic公式・金融プロ向けAIチーム導入マニュアル（2026-05）</title>
+<meta name="description" content="Anthropicが2026年5月5日に公開した金融プロ向け公式AIエージェント10種・スキルバンドル7種・データコネクタ11種の全カタログと、Claude Cowork / Claude Code / Managed Agents API への導入手順を、公式ソースのみに基づいてまとめた実務マニュアル。" />
+<style>
+  :root {
+    --bg: #0b0d10;
+    --bg-soft: #11151b;
+    --panel: #161b22;
+    --panel-2: #1c232c;
+    --line: #2a323d;
+    --text: #e6edf3;
+    --text-dim: #8b95a3;
+    --accent: #d97757;
+    --accent-2: #f4a261;
+    --good: #58c08b;
+    --warn: #e0a458;
+    --bad: #e0625a;
+    --code-bg: #0f141a;
+    --code-text: #d6e1f0;
+    --radius: 14px;
+    --shadow: 0 12px 40px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(ellipse at top, #16202b 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+                 "Yu Gothic", "Noto Sans JP", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    padding: 64px 48px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background:
+      linear-gradient(135deg, rgba(217,119,87,0.18), rgba(244,162,97,0.06) 60%, transparent),
+      var(--panel);
+    overflow: hidden;
+  }
+  .hero::before {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 90% 10%, rgba(217,119,87,0.22), transparent 40%),
+      radial-gradient(circle at 10% 90%, rgba(88,192,139,0.10), transparent 45%);
+    pointer-events: none;
+  }
+  .pill {
+    display: inline-block;
+    padding: 6px 14px;
+    background: rgba(217,119,87,0.18);
+    border: 1px solid rgba(217,119,87,0.45);
+    color: var(--accent-2);
+    border-radius: 999px;
+    font-size: 12px;
+    letter-spacing: .14em;
+    font-weight: 600;
+    margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-size: 38px;
+    line-height: 1.3;
+    margin: 0 0 18px;
+    letter-spacing: -.01em;
+  }
+  .hero h1 strong { color: var(--accent-2); }
+  .hero .lead {
+    font-size: 17px;
+    color: var(--text-dim);
+    max-width: 760px;
+    margin: 0;
+  }
+  .hero-meta {
+    margin-top: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 22px;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .hero-meta span b { color: var(--text); font-weight: 600; }
+
+  /* TOC */
+  .toc {
+    margin-top: 36px;
+    padding: 20px 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+  }
+  .toc h3 { margin: 0 0 12px; font-size: 13px; letter-spacing: .14em; color: var(--text-dim); font-weight: 700; }
+  .toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 24px; }
+  .toc li { margin: 4px 0; }
+  .toc a { color: var(--text); text-decoration: none; border-bottom: 1px dotted transparent; }
+  .toc a:hover { border-bottom-color: var(--accent); color: var(--accent-2); }
+
+  /* SECTIONS */
+  section { margin-top: 56px; scroll-margin-top: 24px; }
+  h2 {
+    font-size: 26px;
+    margin: 0 0 6px;
+    letter-spacing: -.005em;
+  }
+  h2 .num {
+    color: var(--accent);
+    font-weight: 700;
+    margin-right: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; }
+  .subtitle {
+    color: var(--text-dim);
+    margin: 0 0 22px;
+    font-size: 14px;
+  }
+
+  /* CALLOUTS */
+  .callout {
+    margin: 18px 0;
+    padding: 16px 18px;
+    border-radius: 12px;
+    border-left: 3px solid var(--accent);
+    background: rgba(217,119,87,0.06);
+    font-size: 14.5px;
+  }
+  .callout.warn { border-left-color: var(--warn); background: rgba(224,164,88,.08); }
+  .callout.bad  { border-left-color: var(--bad);  background: rgba(224,98,90,.07); }
+  .callout.good { border-left-color: var(--good); background: rgba(88,192,139,.07); }
+  .callout b { color: var(--text); }
+
+  /* CARDS */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .card .tag {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: .12em;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(217,119,87,.15);
+    color: var(--accent-2);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .card .tag.ops { background: rgba(88,192,139,.12); color: var(--good); }
+  .card h4 { margin: 0 0 6px; font-size: 16px; }
+  .card p { margin: 0; color: var(--text-dim); font-size: 14px; }
+
+  /* TABLE */
+  .tablewrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    font-size: 14px;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th { background: var(--panel-2); color: var(--text-dim); font-weight: 600; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  tr:last-child td { border-bottom: none; }
+  td code { font-size: 12.5px; color: var(--accent-2); white-space: nowrap; }
+
+  /* CODE */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 16px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    overflow-x: auto;
+    font-size: 13.2px;
+    line-height: 1.55;
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  pre code .c { color: #7a8896; }
+  pre code .k { color: var(--accent-2); }
+  pre code .s { color: var(--good); }
+
+  /* DEPLOY TABS */
+  .deploy {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 880px) { .deploy { grid-template-columns: 1fr; } }
+  .deploy .col {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 18px 6px;
+  }
+  .deploy .col h4 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .deploy .col h4 .badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(217,119,87,.18);
+    color: var(--accent-2);
+    letter-spacing: .12em;
+    font-weight: 700;
+  }
+  .deploy .col p.kicker { color: var(--text-dim); font-size: 13px; margin: 0 0 12px; }
+
+  /* STEPS */
+  .steps { counter-reset: step; padding: 0; list-style: none; }
+  .steps > li {
+    counter-increment: step;
+    position: relative;
+    padding: 14px 16px 14px 56px;
+    border-left: 2px solid var(--line);
+    margin-left: 16px;
+  }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: -19px; top: 12px;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    display: grid; place-items: center;
+    font-weight: 700;
+    font-size: 14px;
+    box-shadow: 0 4px 14px rgba(217,119,87,.4);
+  }
+  .steps > li strong { color: var(--text); }
+  .steps > li + li { margin-top: 6px; }
+
+  /* SOURCES */
+  .sources ul { padding-left: 18px; }
+  .sources li { margin: 6px 0; font-size: 14px; }
+  .sources a { color: var(--accent-2); text-decoration: none; word-break: break-all; }
+  .sources a:hover { text-decoration: underline; }
+
+  /* FOOTER */
+  footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    color: var(--text-dim);
+    font-size: 13px;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+
+  /* RESPONSIVE TWEAKS */
+  @media (max-width: 640px) {
+    .hero { padding: 40px 24px; }
+    .hero h1 { font-size: 28px; }
+    .wrap { padding: 24px 16px 60px; }
+    .toc ol { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <span class="pill">ANTHROPIC OFFICIAL · 2026-05-05</span>
+  <h1>Anthropicが公開した<br/><strong>金融プロ専用AIチーム</strong>を、丸ごと使いこなすマニュアル。</h1>
+  <p class="lead">
+    投資銀行・株式リサーチ・プライベートエクイティ・ウェルスマネジメントの「型」を、Anthropic自身がオープンソース＆Apache 2.0で配布。Claude Cowork／Claude Code／Managed Agents API のどこでも同じ中身が動く。本ページは公式ソースのみに基づく実装手順カタログ。
+  </p>
+  <div class="hero-meta">
+    <span><b>公開日</b>　2026年5月5日</span>
+    <span><b>公開元</b>　Anthropic 公式</span>
+    <span><b>形式</b>　GitHub（Apache 2.0）／Cowork Plugin／Managed Agents Cookbook</span>
+    <span><b>カバー業務</b>　Investment Banking · Equity Research · PE · Wealth · Fund Admin</span>
+  </div>
+</header>
+
+<!-- ============ TOC ============ -->
+<nav class="toc">
+  <h3>このマニュアルの構成</h3>
+  <ol>
+    <li><a href="#why">① 何がそんなにすごいのか</a></li>
+    <li><a href="#whatsincluded">② 公式が配布した「3点セット」</a></li>
+    <li><a href="#agents">③ 10種のAgent全カタログ</a></li>
+    <li><a href="#skills">④ 7種のVerticalスキルバンドル</a></li>
+    <li><a href="#connectors">⑤ 11のデータコネクタ</a></li>
+    <li><a href="#deploy">⑥ 3つの導入経路</a></li>
+    <li><a href="#install">⑦ インストール手順（コピペ可）</a></li>
+    <li><a href="#workflow">⑧ 実務ワークフロー例</a></li>
+    <li><a href="#m365">⑨ Microsoft 365 統合</a></li>
+    <li><a href="#guardrails">⑩ 重要な前提と免責</a></li>
+    <li><a href="#sources">出典（一次ソースのみ）</a></li>
+  </ol>
+</nav>
+
+<!-- ============ ① WHY ============ -->
+<section id="why">
+  <h2><span class="num">01</span>何がそんなにすごいのか</h2>
+  <p class="subtitle">「金融でAIをどう使うか」の正解を、ベンダー側が初めて型として公開した。</p>
+
+  <div class="grid">
+    <div class="card">
+      <span class="tag">SCOPE</span>
+      <h4>金融4業態を一気にカバー</h4>
+      <p>投資銀行 / エクイティリサーチ / プライベートエクイティ / ウェルスマネジメント。さらに Fund Admin と Operations までセット。</p>
+    </div>
+    <div class="card">
+      <span class="tag">OPEN</span>
+      <h4>公式リポジトリ＆Apache 2.0</h4>
+      <p><code>github.com/anthropics/financial-services</code> として丸ごと公開。コピーして自社用に書き換えてよい。ベンダーロックイン回避設計。</p>
+    </div>
+    <div class="card">
+      <span class="tag">DUAL</span>
+      <h4>同じ中身を2通りの形で配布</h4>
+      <p>Claude Cowork / Claude Code に挿す「プラグイン」と、Managed Agents API で回す「Cookbook」。同じプロンプト・同じスキルがどちらでも動く。</p>
+    </div>
+    <div class="card">
+      <span class="tag">DATA</span>
+      <h4>金融データ大手と直結</h4>
+      <p>FactSet・S&amp;P Global (Kensho)・Moody's・Morningstar・PitchBook・LSEG・Daloopa など11コネクタを最初から同梱。MCP経由で安全に呼び出す。</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>つまり：</b> これまで各社が独自に内製していた「金融AIワークフロー」のテンプレートを、Anthropic公式が一次資料として置いてくれた状態。<b>使う側はゼロから設計する必要がない</b>。
+  </div>
+</section>
+
+<!-- ============ ② WHAT'S INCLUDED ============ -->
+<section id="whatsincluded">
+  <h2><span class="num">02</span>公式が配布した「3点セット」</h2>
+  <p class="subtitle">どのテンプレートも、この3レイヤーで構成されている。</p>
+
+  <div class="grid">
+    <div class="card">
+      <span class="tag">LAYER 1</span>
+      <h4>Skills（ドメイン知識＋指示書）</h4>
+      <p>DCF・LBO・3表モデル・コンプス・KYC ルール等、その業務の「やり方」と「用語」を記述したMarkdown/JSON。Claudeはこれを読んで動く。</p>
+    </div>
+    <div class="card">
+      <span class="tag">LAYER 2</span>
+      <h4>Connectors（統制されたデータアクセス）</h4>
+      <p>FactSet や PitchBook 等のMCPサーバ。社内の購読アカウントを通じて、リアルタイム・履歴・規制対応済みの市場データを取りに行く。</p>
+    </div>
+    <div class="card">
+      <span class="tag">LAYER 3</span>
+      <h4>Subagents（専門の小エージェント）</h4>
+      <p>「コンプス選定」「メソドロジー検査」など、サブタスク専用のClaudeをメインエージェントから呼び出す多段構成。</p>
+    </div>
+    <div class="card">
+      <span class="tag">+</span>
+      <h4>Reference Agents（完成形10種）</h4>
+      <p>上記3レイヤーを束ねた、エンドツーエンドの参考実装10本。ピッチブック作成、KYC、月次クローズなどの「型」が既に組まれている。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ③ AGENTS ============ -->
+<section id="agents">
+  <h2><span class="num">03</span>10種のAgent全カタログ</h2>
+  <p class="subtitle">研究・カバレッジ側 5本 ／ オペレーション側 5本。社内のどの机に座らせるかを最初に決める。</p>
+
+  <h3>Research &amp; Client Coverage（フロント／ミドル）</h3>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">PITCH</span>
+      <h4>Pitch Agent</h4>
+      <p>Comps・Precedents・LBO まで通して、ブランド適用済みのピッチデックをエンドツーエンドで生成。</p>
+    </div>
+    <div class="card">
+      <span class="tag">MEETING</span>
+      <h4>Meeting Prep Agent</h4>
+      <p>面談前のブリーフィングパック（クライアント／カウンターパーティ）を自動編成。</p>
+    </div>
+    <div class="card">
+      <span class="tag">MARKET</span>
+      <h4>Market Researcher</h4>
+      <p>セクター／テーマ起点で、業界俯瞰・競合マップ・ピアコンプス・アイデアショートリストを束ねる。</p>
+    </div>
+    <div class="card">
+      <span class="tag">EARNINGS</span>
+      <h4>Earnings Reviewer</h4>
+      <p>決算コール＋ファイリング → モデル更新 → リサーチノート原稿までを一括ドラフト。</p>
+    </div>
+    <div class="card">
+      <span class="tag">MODEL</span>
+      <h4>Model Builder</h4>
+      <p>DCF・LBO・3表・コンプスを <b>Excelで直接</b> 構築。Microsoft 365 Add-in と連動。</p>
+    </div>
+  </div>
+
+  <h3>Finance &amp; Operations（バック／コンプライアンス）</h3>
+  <div class="grid">
+    <div class="card">
+      <span class="tag ops">VALUATION</span>
+      <h4>Valuation Reviewer</h4>
+      <p>GPパッケージを取り込み、評価テンプレを走らせ、LPレポートに乗る形でステージング。</p>
+    </div>
+    <div class="card">
+      <span class="tag ops">RECON</span>
+      <h4>GL Reconciler</h4>
+      <p>差異を検出し、根本原因をトレースし、承認ルーティングまで自動。NAV照合も対象。</p>
+    </div>
+    <div class="card">
+      <span class="tag ops">CLOSE</span>
+      <h4>Month-End Closer</h4>
+      <p>見越計上・ロールフォワード・差異コメンタリを月次クローズの順序通りに処理。</p>
+    </div>
+    <div class="card">
+      <span class="tag ops">AUDIT</span>
+      <h4>Statement Auditor</h4>
+      <p>LP宛配布前にLP明細を監査し、整合性・網羅性をチェック。</p>
+    </div>
+    <div class="card">
+      <span class="tag ops">KYC</span>
+      <h4>KYC Screener</h4>
+      <p>オンボーディング書類をパースしてルールエンジンを回し、欠落・リスクをフラグ。コンプラ送付物まで束ねる。</p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <b>共通の鉄則：</b> <b>AI drafts, humans sign off.</b> どのエージェントも「ドラフト」までで止まり、ステージングされた成果物に対する有資格者の最終署名を必須にしている。取引執行・元帳記帳・顧客通知の自動化はしない。
+  </div>
+</section>
+
+<!-- ============ ④ VERTICAL SKILLS ============ -->
+<section id="skills">
+  <h2><span class="num">04</span>7種のVerticalスキルバンドル</h2>
+  <p class="subtitle">「業務カテゴリごとの引き出し」。エージェントとは別にバンドル単位で導入できる。</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>バンドル</th><th>用途</th><th>主な収録スキル</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>financial-analysis</code><br/><small>（コア）</small></td>
+          <td>分析基盤。最初に入れる前提のコア</td>
+          <td>Comps / DCF / LBO / 3-statement / Deck QC / Excel Audit ＋11コネクタ</td>
+        </tr>
+        <tr>
+          <td><code>investment-banking</code></td>
+          <td>IBD</td>
+          <td>CIM・Teaser・Process Letter・Buyer List・Merger Model</td>
+        </tr>
+        <tr>
+          <td><code>equity-research</code></td>
+          <td>セルサイド／バイサイドのリサーチ</td>
+          <td>決算ノート、新規カバレッジ、モデル更新、テーゼ管理</td>
+        </tr>
+        <tr>
+          <td><code>private-equity</code></td>
+          <td>PE</td>
+          <td>ソーシング、スクリーニング、デューデリ、IC Memo、ポートフォリオ管理</td>
+        </tr>
+        <tr>
+          <td><code>wealth-management</code></td>
+          <td>ウェルス／資産運用助言</td>
+          <td>クライアントレビュー、財務プラン、リバランシング、レポーティング、TLH</td>
+        </tr>
+        <tr>
+          <td><code>fund-admin</code></td>
+          <td>ファンド管理</td>
+          <td>GL照合、見越、ロールフォワード、差異分析、NAV tie-out</td>
+        </tr>
+        <tr>
+          <td><code>operations</code></td>
+          <td>オペレーション</td>
+          <td>KYC書類パース、ルールグリッド評価</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ ⑤ CONNECTORS ============ -->
+<section id="connectors">
+  <h2><span class="num">05</span>11のデータコネクタ（MCP）</h2>
+  <p class="subtitle">どれもMCP（Model Context Protocol）経由。各社の購読契約・APIキーを使う統制型アクセス。</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>プロバイダ</th><th>用途領域</th><th>MCPエンドポイント</th></tr></thead>
+      <tbody>
+        <tr><td><b>FactSet</b></td><td>市場・財務データ</td><td><code>mcp.factset.com/mcp</code></td></tr>
+        <tr><td><b>S&amp;P Global (Kensho)</b></td><td>市場・コンプス・財務</td><td><code>kfinance.kensho.com/integrations/mcp</code></td></tr>
+        <tr><td><b>Moody's</b></td><td>クレジット・GenAI Ready Data</td><td><code>api.moodys.com/genai-ready-data/m1/mcp</code></td></tr>
+        <tr><td><b>Morningstar</b></td><td>ファンド・運用</td><td><code>mcp.morningstar.com/mcp</code></td></tr>
+        <tr><td><b>PitchBook</b></td><td>PE / VC ディール</td><td><code>premium.mcp.pitchbook.com/mcp</code></td></tr>
+        <tr><td><b>LSEG</b></td><td>市場・ロンドン取引所系</td><td><code>api.analytics.lseg.com/lfa/mcp</code></td></tr>
+        <tr><td><b>Daloopa</b></td><td>ファンダメンタル明細データ</td><td><code>mcp.daloopa.com/server/mcp</code></td></tr>
+        <tr><td><b>Chronograph</b></td><td>PEポートフォリオモニタリング</td><td><code>ai.chronograph.pe/mcp</code></td></tr>
+        <tr><td><b>Aiera</b></td><td>決算コール解析</td><td><code>mcp-pub.aiera.com</code></td></tr>
+        <tr><td><b>MT Newswires</b></td><td>ニュース／速報</td><td><code>vast-mcp.blueskyapi.com/mtnewswires</code></td></tr>
+        <tr><td><b>Egnyte</b></td><td>セキュアドキュメント保管</td><td><code>mcp-server.egnyte.com/mcp</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b>補足：</b> 公式発表時には Dun &amp; Bradstreet・Fiscal AI・Financial Modeling Prep・Guidepoint・IBISWorld・SS&amp;C Intralinks・Third Bridge・Verisk も「パートナー側で順次MCP接続が拡張中」として併記されている。
+  </div>
+</section>
+
+<!-- ============ ⑥ DEPLOY ============ -->
+<section id="deploy">
+  <h2><span class="num">06</span>3つの導入経路</h2>
+  <p class="subtitle">同じ中身が、置き場所違いで3パターン動く。組織の運用形態に合わせて選ぶ。</p>
+
+  <div class="deploy">
+    <div class="col">
+      <h4>Claude Cowork <span class="badge">PLUGIN</span></h4>
+      <p class="kicker">アナリスト個人のデスクトップで「アシスタント」として横に置く。GUIで完結。</p>
+    </div>
+    <div class="col">
+      <h4>Claude Code <span class="badge">PLUGIN</span></h4>
+      <p class="kicker">エンジニア／クオンツのターミナルから、スキル/コネクタ単位でインストール。スクリプト連携可。</p>
+    </div>
+    <div class="col">
+      <h4>Managed Agents API <span class="badge">COOKBOOK</span></h4>
+      <p class="kicker">ヘッドレスで動かす本番運用形態。長時間セッション・資格情報管理・監査ログ付き。</p>
+    </div>
+  </div>
+
+  <div class="callout good">
+    <b>選び方の目安：</b> 試すだけなら <b>Cowork</b>、社内スクリプトに組み込みたいなら <b>Claude Code</b>、社内システムから無人実行させたいなら <b>Managed Agents API</b>。プロンプトとスキル定義は共通なので、後から横滑り可。
+  </div>
+</section>
+
+<!-- ============ ⑦ INSTALL ============ -->
+<section id="install">
+  <h2><span class="num">07</span>インストール手順（コピペ可）</h2>
+  <p class="subtitle">公式リポジトリ <code>anthropics/financial-services</code> をマーケットプレイス登録するのが起点。</p>
+
+  <h3>A. Claude Code 経由（推奨：再現性が高い）</h3>
+<pre><code><span class="c"># 1) マーケットプレイスを追加</span>
+claude plugin marketplace add anthropics/financial-services
+
+<span class="c"># 2) コアスキル＋データコネクタを先に入れる</span>
+claude plugin install financial-analysis@claude-for-financial-services
+
+<span class="c"># 3) 必要なエージェントを選択導入</span>
+claude plugin install pitch-agent@claude-for-financial-services
+claude plugin install gl-reconciler@claude-for-financial-services
+claude plugin install market-researcher@claude-for-financial-services
+
+<span class="c"># 4) 業務バーティカルバンドルを追加（必要なら）</span>
+claude plugin install investment-banking@claude-for-financial-services
+claude plugin install equity-research@claude-for-financial-services
+</code></pre>
+
+  <h3>B. Claude Cowork（GUI 経由）</h3>
+  <ol class="steps">
+    <li><strong>Cowork を開く</strong> → 設定 → Plugins → Add plugin。</li>
+    <li><strong>マーケットプレイスURL</strong> として <code>https://github.com/anthropics/financial-services</code> を入力。</li>
+    <li><strong>エージェント／バーティカルを選択</strong>。もしくは <code>plugins/agent-plugins/*</code> 配下のZIPを直接アップロード。</li>
+    <li><strong>各コネクタの認証</strong>（FactSet等の購読アカウント／APIキー）を入力して有効化。</li>
+  </ol>
+
+  <h3>C. Managed Agents API（本番無人運用）</h3>
+<pre><code><span class="c"># 1) APIキーをセット</span>
+export ANTHROPIC_API_KEY=sk-ant-...
+
+<span class="c"># 2) エージェント定義 (agent.yaml) はリポジトリ同梱</span>
+<span class="c">#    managed-agent-cookbooks/&lt;slug&gt;/agent.yaml</span>
+
+<span class="c"># 3) デプロイスクリプトを叩く</span>
+scripts/deploy-managed-agent.sh gl-reconciler
+
+<span class="c"># 4) サブエージェント委譲とイベントルーティング</span>
+python scripts/orchestrate.py
+</code></pre>
+
+  <div class="callout warn">
+    <b>注意：</b> プラグインとManaged Agentsは <b>同じシステムプロンプトとスキルを共有</b>する設計。Cowork側で挙動チューニングしたものを、そのままManaged Agentsに昇格させて本番運用するのが想定ルート。
+  </div>
+</section>
+
+<!-- ============ ⑧ WORKFLOW EXAMPLE ============ -->
+<section id="workflow">
+  <h2><span class="num">08</span>実務ワークフロー例</h2>
+  <p class="subtitle">公式 <code>knowledge-work-plugins/finance</code>（Cowork向け）が示す月次クローズの組み立て。</p>
+
+<pre><code><span class="c"># 1) 見越（Accrual）入力</span>
+/journal-entry ap-accrual 2026-05
+
+<span class="c"># 2) 前払金・固定資産・減価償却</span>
+/journal-entry prepaid 2026-05
+/journal-entry fixed-assets 2026-05
+
+<span class="c"># 3) 主要勘定の照合</span>
+/reconciliation cash 2026-05
+/reconciliation accounts-receivable 2026-05
+
+<span class="c"># 4) 損益計算書・差異分析</span>
+/income-statement monthly 2026-05
+/variance-analysis 2026-05
+
+<span class="c"># 5) SOXコントロールテスト（必要時）</span>
+/sox-testing q2-2026
+</code></pre>
+
+  <p style="color:var(--text-dim); font-size:14px;">
+  これは <code>knowledge-work-plugins/finance</code>（経理向けスラッシュコマンド集）の例。<code>financial-services</code> 本体ではエージェント単位で呼ぶ形になり、内部のSubagentが上記のような連鎖を自動でこなす。
+  </p>
+</section>
+
+<!-- ============ ⑨ M365 ============ -->
+<section id="m365">
+  <h2><span class="num">09</span>Microsoft 365 統合</h2>
+  <p class="subtitle">Excel / PowerPoint / Word に Claude のアドインを入れると、文脈が自動で持ち越される。</p>
+
+  <div class="grid">
+    <div class="card">
+      <span class="tag">EXCEL</span>
+      <h4>モデルをスプレッドシート上に直接構築</h4>
+      <p>Model Builder Agent が DCF・LBO・3表をワークブック内に組む。式やセル参照を保ったまま生成。</p>
+    </div>
+    <div class="card">
+      <span class="tag">PPT</span>
+      <h4>同じ文脈のままピッチデックへ</h4>
+      <p>Excelで作った数値を、再説明不要でそのまま PowerPoint にスライド化。Pitch Agent と連結。</p>
+    </div>
+    <div class="card">
+      <span class="tag">WORD</span>
+      <h4>リサーチノート／IC Memo 生成</h4>
+      <p>Earnings Reviewer・PE skill bundle が Word アドインから直接ドラフト出力。</p>
+    </div>
+    <div class="card">
+      <span class="tag">OUTLOOK</span>
+      <h4>Outlook 連携（順次提供）</h4>
+      <p>面談ブリーフィングや顧客フォローアップを、Meeting Prep Agent からメール下書きまで持ち越し。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ⑩ GUARDRAILS ============ -->
+<section id="guardrails">
+  <h2><span class="num">10</span>重要な前提と免責</h2>
+  <p class="subtitle">公式README冒頭に明記されている、運用前に必ず合意しておく事項。</p>
+
+  <div class="callout bad">
+    <b>免責（原文趣旨）：</b> このリポジトリの内容は、投資・法律・税務・会計のいずれの助言でもない。エージェントが生成するのは <b>アナリストの作業ドラフト</b>（モデル・メモ・リサーチノート・照合表）であり、有資格者のレビュー前提。投資推奨・取引執行・リスク拘束・元帳記帳・オンボーディング承認は一切しない。<b>すべての出力は人間サインオフのためにステージングされる。</b>
+  </div>
+
+  <h3>運用前チェックリスト</h3>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>項目</th><th>確認内容</th></tr></thead>
+      <tbody>
+        <tr><td>出力の扱い</td><td>すべての出力は qualified professional のレビューを通す運用フローに必ず組み込む</td></tr>
+        <tr><td>投資助言ではない</td><td>推奨・執行・拘束のいずれも行わない設計であることを社内に周知</td></tr>
+        <tr><td>コンプライアンス</td><td>各社の適用法規（業法・委託先管理規程等）への準拠は <b>導入企業側の責任</b></td></tr>
+        <tr><td>データコネクタ認証</td><td>FactSet・S&amp;P Global・Daloopa等のサブスクリプションとAPIキーを別途準備</td></tr>
+        <tr><td>カスタマイズ前提</td><td>参考テンプレートそのままでは動かさず、社内プロセス・用語・フォーマットへ調整</td></tr>
+        <tr><td>ファイルベース</td><td>中身はMarkdown／JSON。ビルドステップなし。リポジトリを直接編集して運用するのが想定</td></tr>
+        <tr><td>ライセンス</td><td>Apache License 2.0（商用利用・改変・再配布可、特許条項あり）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout good">
+    <b>推奨ロードマップ：</b>
+    <br/>① 1人のアナリストがCoworkでPitch Agentを試す → ② チーム内のIBD/Researchバンドルを共通化 → ③ コネクタを社内購読アカウントに正式接続 → ④ Managed Agents API に昇格して無人実行（夜間バッチ等）→ ⑤ 監査ログとサインオフフローを社内規程に正式取り込み。
+  </div>
+</section>
+
+<!-- ============ SOURCES ============ -->
+<section id="sources" class="sources">
+  <h2><span class="num">★</span>出典（一次ソースのみ）</h2>
+  <p class="subtitle">本マニュアルは以下の公式ソースのみに基づく。二次解説や速報は補助。</p>
+
+  <h3>Anthropic 公式</h3>
+  <ul>
+    <li><a href="https://www.anthropic.com/news/finance-agents" target="_blank" rel="noopener">Anthropic Newsroom — “Agents for financial services”（2026-05-05）</a></li>
+    <li><a href="https://github.com/anthropics/financial-services" target="_blank" rel="noopener">GitHub — anthropics/financial-services（Apache 2.0）</a></li>
+    <li><a href="https://github.com/anthropics/financial-services/releases" target="_blank" rel="noopener">GitHub — anthropics/financial-services / Releases</a></li>
+    <li><a href="https://github.com/anthropics/knowledge-work-plugins/tree/main/finance" target="_blank" rel="noopener">GitHub — anthropics/knowledge-work-plugins / finance（Cowork向け経理プラグイン）</a></li>
+    <li><a href="https://github.com/anthropics/claude-cookbooks/blob/main/skills/notebooks/02_skills_financial_applications.ipynb" target="_blank" rel="noopener">GitHub — claude-cookbooks / skills / financial_applications notebook</a></li>
+    <li><a href="https://github.com/anthropics/claude-cookbooks/blob/main/skills/custom_skills/creating-financial-models/SKILL.md" target="_blank" rel="noopener">GitHub — claude-cookbooks / creating-financial-models / SKILL.md</a></li>
+    <li><a href="https://www-cdn.anthropic.com/files/4zrzovbb/website/34783bca828d7fa331f515ced26f1c9232151b2c.pdf" target="_blank" rel="noopener">Anthropic — “Claude for the financial industry: A practical deployment guide”（公式PDF）</a></li>
+  </ul>
+
+  <h3>主要メディア報道（裏取り用）</h3>
+  <ul>
+    <li><a href="https://www.bloomberg.com/news/articles/2026-05-05/anthropic-unveils-ai-agents-to-field-financial-services-tasks" target="_blank" rel="noopener">Bloomberg — “Anthropic Unveils AI Agents to Field Financial Services Tasks”</a></li>
+    <li><a href="https://fortune.com/2026/05/05/anthropic-wall-street-financial-services-agents-jamie-dimon/" target="_blank" rel="noopener">Fortune — “Anthropic deepens push into Wall Street …”</a></li>
+    <li><a href="https://www.investmentnews.com/fintech/anthropic-rolls-out-financial-services-agents-as-arms-race-with-openai-heats-up/266445" target="_blank" rel="noopener">InvestmentNews — “Anthropic rolls out financial services agents …”</a></li>
+    <li><a href="https://www.theregister.com/software/2026/05/05/anthropic-unleashes-finance-agents-for-claude/5225868" target="_blank" rel="noopener">The Register — “Anthropic unleashes finance agents for Claude”</a></li>
+  </ul>
+</section>
+
+<footer>
+  <div>Compiled 2026-05-27 ／ 一次ソースのみで構成</div>
+  <div>Claude for Financial Services は Apache License 2.0 ／ 本マニュアル自体は出典明記のうえ再配布可</div>
+</footer>
+
+</div>
+</body>
+</html>
